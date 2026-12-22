@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "cards": {
+    "zapazo":     { "n": "Zapazo", "group": "core", "kind": "i", "count": 22, "g": "ϟ", "d": "Attack a player in range. They lose 1 life unless they block. 1 attack per turn." },
+    "nel":        { "n": "¡Nel Pastel!", "group": "core", "kind": "i", "count": 12, "g": "✕", "d": "Block an attack. Played only when you are attacked." },
+    "espejito":   { "n": "Espejito, Espejito", "group": "core", "kind": "i", "count": 2, "g": "◐", "d": "When attacked by a Zapazo: block it and send it to any player in YOUR range (the attacker too). They may block it." },
+    "zapazote":   { "n": "Zapazote", "group": "core", "kind": "i", "count": 2, "g": "ϟϟ", "d": "A huge attack: the target needs 2 blocks. Counts as your attack for the turn." },
+    "mezcalito":  { "n": "Mezcalito", "group": "core", "kind": "i", "count": 6, "g": "♁", "d": "Heal yourself 1. Saves you automatically from a killing blow. No effect when only 2 players are alive." },
+    "casa":       { "n": "¡La Casa Invita!", "group": "core", "kind": "i", "count": 1, "g": "✺", "d": "Every living player heals 1." },
+    "salud":      { "n": "¡Salud!", "group": "help", "kind": "i", "count": 2, "g": "⚭", "d": "You and one other player each heal 1." },
+    "amuleto":    { "n": "Amuleto de la Abuela", "group": "help", "kind": "g", "count": 2, "g": "⌘", "d": "Place it in front of another player. It blocks the next attack on them, then it is gone.", "other": true },
+    "regalito":   { "n": "Regalito", "group": "help", "kind": "i", "count": 2, "g": "❒", "d": "Give 1 or 2 cards from your hand to another player. Only they see what they got." },
+    "porti":      { "n": "¡Por Ti, Compadre!", "group": "help", "kind": "i", "count": 2, "g": "⛨", "d": "Reaction: when a player in your range is attacked, block it for them." },
+    "unas":       { "n": "Uñas Largas", "group": "utility", "kind": "i", "count": 3, "g": "✂", "d": "Take a card from a player at distance 1 (random from hand, or a card in front of them)." },
+    "abracadios": { "n": "Abracadiós", "group": "utility", "kind": "i", "count": 3, "g": "✧", "d": "Make any player discard a card (random from hand, or a card in front of them)." },
+    "mano":       { "n": "Mano a Mano", "group": "utility", "kind": "i", "count": 2, "g": "⚔", "d": "Duel any player: take turns discarding a Zapazo, they go first. Whoever can't loses 1 life." },
+    "botanas":    { "n": "Botanas", "group": "utility", "kind": "i", "count": 1, "g": "❖", "d": "Reveal one card per living player. Everyone takes one, starting with you." },
+    "otra":       { "n": "¡Otra Ronda!", "group": "utility", "kind": "i", "count": 2, "g": "+2", "d": "Draw 2 cards." },
+    "libro":      { "n": "El Libro Prohibido", "group": "utility", "kind": "i", "count": 1, "g": "+3", "d": "Draw 3 cards." },
+    "salsa":      { "n": "Salsa del Diablo", "group": "utility", "kind": "i", "count": 2, "g": "♨", "d": "Any player must discard 2 cards or lose 1 life (their choice)." },
+    "cambiazo":   { "n": "El Cambiazo", "group": "utility", "kind": "i", "count": 1, "g": "⇄", "d": "Swap a random card from your hand with a random card from any player's hand." },
+    "dynamitos":  { "n": "Los Dynamitos", "group": "area", "kind": "i", "count": 1, "g": "✹", "d": "Attack every other player. Each needs a block. Doesn't use your attack." },
+    "plaga":      { "n": "Plaga de Chamacos", "group": "area", "kind": "i", "count": 1, "g": "☄", "d": "Every other player discards a Zapazo or loses 1 life." },
+    "bote":       { "n": "El Bote", "group": "area", "kind": "g", "count": 2, "g": "▦", "d": "Put on any other player. At the start of their turn they flip: ♥ = free, else they skip the turn.", "other": true },
+    "varita":     { "n": "Varita Loca", "group": "weapon", "kind": "g", "count": 2, "g": "/1", "d": "Weapon, range 1. Unlimited attacks per turn.", "weapon": 1 },
+    "wandita":    { "n": "Wandita", "group": "weapon", "kind": "g", "count": 3, "g": "/2", "d": "Weapon, range 2.", "weapon": 2 },
+    "baston":     { "n": "El Bastón", "group": "weapon", "kind": "g", "count": 1, "g": "/3", "d": "Weapon, range 3.", "weapon": 3 },
+    "palote":     { "n": "El Palote", "group": "weapon", "kind": "g", "count": 1, "g": "/4", "d": "Weapon, range 4.", "weapon": 4 },
+    "sniperito":  { "n": "El Sniperito", "group": "weapon", "kind": "g", "count": 1, "g": "/5", "d": "Weapon, range 5.", "weapon": 5 },
+    "poncho":     { "n": "Poncho Invisible", "group": "gear", "kind": "g", "count": 2, "g": "◬", "d": "When attacked, flip a card: ♥ = blocked." },
+    "escoba":     { "n": "Escoba Turbo", "group": "gear", "kind": "g", "count": 2, "g": "⟿", "d": "Others see you 1 further away." },
+    "bola":       { "n": "Bola de Chisme", "group": "gear", "kind": "g", "count": 1, "g": "◉", "d": "You see others 1 closer." },
+    "chihuahua":  { "n": "Chihuahua Familiar", "group": "gear", "kind": "g", "count": 1, "g": "ᘛ", "d": "Draw 1 extra card at the start of your turn." }
+  },
+  "wizards": {
+    "merlin":     { "n": "Merlin", "fam": "camelot", "life": 4, "from": "Arthurian legend", "d": "Sees every player 1 closer." },
+    "morgan":     { "n": "Morgan le Fay", "fam": "camelot", "life": 3, "from": "Arthurian legend", "d": "Every player sees her 1 further away." },
+    "dee":        { "n": "John Dee", "fam": "praga", "life": 4, "from": "Elizabethan court", "d": "Flips 2 cards on luck checks and keeps the better one." },
+    "kelley":     { "n": "Edward Kelley", "fam": "praga", "life": 4, "from": "Elizabethan court", "d": "Zapazo and ¡Nel Pastel! are interchangeable for him." },
+    "loew":       { "n": "Rabbi Loew", "fam": "praga", "life": 4, "from": "Prague legend", "d": "His Zapazos need 2 blocks." },
+    "flamel":     { "n": "Nicolas Flamel", "fam": "alquimistas", "life": 4, "from": "French alchemist", "d": "Draws 3 at the start of his turn and puts 1 back." },
+    "paracelsus": { "n": "Paracelsus", "fam": "alquimistas", "life": 4, "from": "Swiss alchemist", "d": "On his turn: discard 2 cards to heal 1." },
+    "medea":      { "n": "Medea", "fam": "griegas", "life": 4, "from": "Greek myth", "d": "Mezcalito heals her 2." },
+    "circe":      { "n": "Circe", "fam": "griegas", "life": 3, "from": "Greek myth", "d": "Each time a player damages her, she takes a random card from their hand." },
+    "babayaga":   { "n": "Baba Yaga", "fam": "isba", "life": 4, "from": "Slavic folklore", "d": "When any player dies, she takes all their cards." },
+    "koschei":    { "n": "Koschei the Deathless", "fam": "isba", "life": 3, "from": "Slavic folklore", "d": "Loses at most 1 life per turn (anyone's turn)." },
+    "nahual":     { "n": "El Nahual", "fam": "mexicana", "life": 4, "from": "Mexican folklore", "d": "When attacked, he may flip: ♣ = he shapeshifts and the attack misses." },
+    "curandera":  { "n": "La Curandera", "fam": "mexicana", "life": 4, "from": "Mexican folk healing", "d": "Can play Mezcalito on any player, not only herself." },
+    "faust":      { "n": "Faust", "fam": null, "life": 4, "from": "German legend", "d": "Can attack twice per turn." },
+    "vaina":      { "n": "Väinämöinen", "fam": null, "life": 4, "from": "Finnish epic", "d": "Draws 1 card whenever his hand becomes empty." },
+    "prospero":   { "n": "Prospero", "fam": null, "life": 4, "from": "Shakespeare", "d": "Draws 1 card each time he loses a life." }
+  },
+  "families": {
+    "camelot":     { "n": "Camelot", "combo": "Ex-Novios", "min": 2, "d": "Merlin's and Morgan's attacks on each other need 2 blocks." },
+    "praga":       { "n": "Corte de Praga", "combo": "Los Compas de Praga", "min": 2, "d": "At the start of their turn, each draws 1 extra card if below full life." },
+    "golem":       { "n": "Corte de Praga ×3", "combo": "El Gólem", "min": 3, "fam": "praga", "d": "Once per game Rabbi Loew can make one attack that can't be blocked." },
+    "alquimistas": { "n": "Alquimistas", "combo": "Piedra Filosofal", "min": 2, "d": "Hand limit = life + 1 for both." },
+    "griegas":     { "n": "Brujas Griegas", "combo": "Las Comadres", "min": 2, "d": "When one loses a life, the other draws 1 card." },
+    "isba":        { "n": "La Isba", "combo": "Casita con Patas de Pollo", "min": 2, "d": "Every player sees both of them 1 further away." },
+    "mexicana":    { "n": "Tierra Mexicana", "combo": "Espíritu Animal", "min": 2, "d": "El Nahual shapeshifts on any black suit (♣ or ♠)." }
+  },
+  "roles": {
+    "mero":     { "n": "El Mero Mero", "team": "leader", "g": "♛", "goal": "You are the hidden boss. Survive until every Revoltoso and El Lobo Solitario is dead. The first time you would die you stay at 1 life, but everyone learns who you are (Último Suspiro)." },
+    "compadre": { "n": "Compadre", "team": "leader", "g": "♞", "goal": "Protect El Mero Mero (you know who it is) without giving them away. Kill the Revoltosos and El Lobo Solitario." },
+    "revoltoso":{ "n": "Revoltoso", "team": "rebels", "g": "✠", "goal": "Find the hidden Mero Mero and kill them." },
+    "lobo":     { "n": "El Lobo Solitario", "team": "lobo", "g": "☾", "goal": "Be alive when El Mero Mero dies while no Revoltosos are alive." }
+  },
+  "rolesets": {
+    "4": ["mero", "lobo", "revoltoso", "revoltoso"],
+    "5": ["mero", "compadre", "lobo", "revoltoso", "revoltoso"],
+    "6": ["mero", "compadre", "lobo", "revoltoso", "revoltoso", "revoltoso"],
+    "7": ["mero", "compadre", "compadre", "lobo", "revoltoso", "revoltoso", "revoltoso"]
+  },
+  "turbia": {
+    "4": ["compadre", "revoltoso", "revoltoso", "revoltoso", "lobo"],
+    "5": ["compadre", "revoltoso", "revoltoso", "revoltoso", "revoltoso", "lobo"],
+    "6": ["compadre", "compadre", "revoltoso", "revoltoso", "revoltoso", "revoltoso", "lobo"],
+    "7": ["compadre", "compadre", "compadre", "revoltoso", "revoltoso", "revoltoso", "revoltoso", "lobo"]
+  }
+}
