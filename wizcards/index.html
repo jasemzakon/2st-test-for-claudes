@@ -141,6 +141,7 @@ function start(saved) {
     try { user = await claude.use('user'); if (user) myId = await user.id(); } catch (e) {}
     try { db = await claude.use('db'); } catch (e) { db = null; }
     dbReady = true;
+    if (!db && !window.claude) { P2P = true; myId = localId(); }
     if (db && myId) {
       db.collection('games').orderBy('created', 'desc').limit(40).onSnapshot(s => { games = s.docs.map(x => x.data()); if (screen === 'home') render(); }, () => { db = null; render(); });
     } else db = null;
@@ -157,15 +158,96 @@ async function withLock(ref, fn) {
   throw new Error('Table busy, try again');
 }
 const gref = code => db.doc('games/' + code);
+
+// ---------- direct phone-to-phone play (outside claude.ai) ----------
+let P2P = false;
+const PFX = 'wizcards-v1-';
+function localId() { let v = ''; try { v = localStorage.getItem('wc_id') || ''; } catch (e) {} if (!v) { v = 'p' + Math.random().toString(36).slice(2, 10); try { localStorage.setItem('wc_id', v); } catch (e) {} } return v; }
+function loadPeer() { return new Promise((res, rej) => { if (window.Peer) return res(); const s = document.createElement('script'); s.src = window.WC_PEER_SRC || 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s.onload = res; s.onerror = () => rej(new Error('Could not load the connection library')); document.head.appendChild(s); }); }
+const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)]).join('');
+function setDoc(d) {
+  const nv = d.state ? d.state.v : -1;
+  if (nv !== lastV) { lastV = nv; lastChange = Date.now(); ui = Object.assign(fresh(), { log: ui.log, survey: ui.survey, surveySent: ui.surveySent }); }
+  cur.doc = d; render(); afterRender();
+}
+function p2pSet(doc) {
+  setDoc(doc);
+  const msg = { t: 'doc', doc };
+  Object.values(cur.p2p.conns).forEach(c => { if (c.open) try { c.send(msg); } catch (e) {} });
+}
+async function p2pHost() {
+  if (!needName()) return;
+  try { await loadPeer(); } catch (e) { return toast(e.message); }
+  const code = newCode(), peer = new Peer(PFX + code.toLowerCase(), window.WC_PEER || {});
+  peer.on('open', () => {
+    cur = { code, p2p: { host: true, peer, conns: {} }, doc: { code, host: myId, status: 'lobby', lobby: [{ id: myId, name: myName }], ids: [myId], opts: { turbia: false }, state: null } };
+    screen = 'game'; ui = fresh(); render();
+  });
+  peer.on('connection', conn => { conn.on('data', m => hostRecv(conn, m)); });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+  peer.on('error', e => { if (e.type === 'unavailable-id' && !cur) { peer.destroy(); p2pHost(); } else if (e.type !== 'peer-unavailable') toast('Connection problem: ' + e.type); });
+}
+function hostRecv(conn, m) {
+  if (!cur || !cur.p2p || !cur.p2p.host || !m) return;
+  const d = cur.doc;
+  if (m.t === 'hello') {
+    const id = String(m.id || ''); if (!id) return;
+    conn.wid = id; cur.p2p.conns[id] = conn;
+    if (d.status === 'lobby') {
+      if (!d.lobby.find(p => p.id === id)) {
+        if (d.lobby.length >= 7) return conn.send({ t: 'err', m: 'The table is full (7)' });
+        const nd = dcopy(d); nd.lobby.push({ id, name: String(m.name || 'Guest').slice(0, 14) }); nd.ids.push(id); return p2pSet(nd);
+      }
+    } else if (!d.state || !d.state.players.find(p => p.id === id)) return conn.send({ t: 'err', m: 'That game already started' });
+    conn.send({ t: 'doc', doc: cur.doc }); return;
+  }
+  if (m.t === 'act' && conn.wid) {
+    const st = cur.doc.state; if (!st) return;
+    const i = st.players.findIndex(p => p.id === conn.wid); if (i < 0) return;
+    try { const ns = WE.apply(st, i, m.a); p2pSet(Object.assign({}, cur.doc, { state: ns, status: ns.status === 'over' ? 'over' : 'playing' })); }
+    catch (e) { conn.send({ t: 'err', m: e.message }); conn.send({ t: 'doc', doc: cur.doc }); }
+    return;
+  }
+  if (m.t === 'leave' && conn.wid && d.status === 'lobby') {
+    const nd = dcopy(d); nd.lobby = nd.lobby.filter(p => p.id !== conn.wid); nd.ids = nd.ids.filter(x => x !== conn.wid); delete cur.p2p.conns[conn.wid]; p2pSet(nd);
+  }
+}
+async function p2pJoin(code) {
+  if (!needName()) return;
+  try { await loadPeer(); } catch (e) { return toast(e.message); }
+  if (cur && cur.p2p) { try { cur.p2p.peer.destroy(); } catch (e) {} }
+  const peer = new Peer(window.WC_PEER || {});
+  cur = { code, p2p: { host: false, peer, conn: null }, doc: null }; screen = 'game'; ui = fresh(); render();
+  const timer = setTimeout(() => { if (cur && cur.p2p && cur.p2p.peer === peer && !cur.doc) { toast('No answer. Check the code, and that the host has the table open.'); leave(); } }, 20000);
+  peer.on('open', () => {
+    const conn = peer.connect(PFX + code.toLowerCase(), { reliable: true });
+    if (!cur || !cur.p2p || cur.p2p.peer !== peer) return;
+    cur.p2p.conn = conn;
+    conn.on('open', () => conn.send({ t: 'hello', id: myId, name: myName }));
+    conn.on('data', m => {
+      if (!cur || !cur.p2p || cur.p2p.conn !== conn || !m) return;
+      if (m.t === 'doc') { clearTimeout(timer); cur.p2p.lost = false; setDoc(m.doc); }
+      else if (m.t === 'err') { toast(m.m); if (!cur.doc) { clearTimeout(timer); leave(); } }
+    });
+    conn.on('close', () => { if (cur && cur.p2p && cur.p2p.conn === conn) { cur.p2p.lost = true; toast('Lost the connection to the host'); render(); } });
+  });
+  peer.on('error', e => {
+    if (!cur || !cur.p2p || cur.p2p.peer !== peer) return;
+    if (e.type === 'peer-unavailable') { clearTimeout(timer); if (!cur.doc) { toast('No table with that code (or the host closed it)'); leave(); } else { cur.p2p.lost = true; render(); } }
+    else toast('Connection problem: ' + e.type);
+  });
+}
 const dcopy = o => JSON.parse(JSON.stringify(o));
 
 async function createGame() {
+  if (P2P) return p2pHost();
   if (!needName()) return;
   const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)]).join('');
   const doc = { code, host: myId, created: Date.now(), status: 'lobby', lobby: [{ id: myId, name: myName }], ids: [myId], opts: { turbia: false }, state: null };
   try { await gref(code).set(doc); openGame(code); } catch (e) { toast('Could not open a table: ' + (e.message || e.code)); }
 }
 async function joinGame(code) {
+  if (P2P) return p2pJoin(code);
   if (!needName()) return;
   const ref = gref(code);
   try {
@@ -182,6 +264,7 @@ async function joinGame(code) {
   } catch (e) { toast(e.message || 'Could not join'); }
 }
 async function lobbyEdit(fn) {
+  if (cur && cur.p2p) { if (cur.p2p.host) { const d = dcopy(cur.doc); fn(d); p2pSet(d); } return; }
   const ref = gref(cur.code);
   try { await withLock(ref, async () => { const s = await ref.get(); if (!s.exists) return; const d = dcopy(s.data()); if (d.status !== 'lobby') return; fn(d); await ref.set(d); }); }
   catch (e) { toast(e.message || 'Could not update the table'); }
@@ -206,20 +289,22 @@ function openGame(code) {
   }, () => toast('Connection lost. Reopen the page.'));
 }
 async function leaveLobby() {
+  if (cur && cur.p2p) { if (!cur.p2p.host && cur.p2p.conn && cur.p2p.conn.open) try { cur.p2p.conn.send({ t: 'leave' }); } catch (e) {} setTimeout(leave, 150); return; }
   if (cur.doc && cur.doc.host === myId) { try { await gref(cur.code).delete(); } catch (e) {} }
   else await lobbyEdit(d => { d.lobby = d.lobby.filter(p => p.id !== myId); d.ids = d.ids.filter(x => x !== myId); });
   leave();
 }
-function leave() { if (unsub) unsub(); unsub = null; cur = null; screen = 'home'; ui = fresh(); render(); }
+function leave() { if (cur && cur.p2p) { const pr = cur.p2p.peer; setTimeout(() => { try { pr.destroy(); } catch (e) {} }, 100); } if (unsub) unsub(); unsub = null; cur = null; screen = 'home'; ui = fresh(); render(); }
 async function startGame(again) {
   const d = cur.doc;
   const players = again ? d.state.players.map(p => ({ id: p.id, name: p.name, bot: p.bot })) : d.lobby;
   if (players.length < 4) return toast('Wizcards needs 4–7 players. Add bots.');
   let st; try { st = WE.newGame(players, d.opts || {}); } catch (e) { return toast(e.message); }
   st.seed = Math.random().toString(36).slice(2, 8);
+  if (cur.p2p) return p2pSet(Object.assign({}, d, { status: 'playing', state: st }));
   try { await gref(cur.code).set(Object.assign({}, d, { status: 'playing', state: st })); } catch (e) { toast('Could not start: ' + (e.message || e.code)); }
 }
-async function closeTable() { try { await gref(cur.code).delete(); } catch (e) {} leave(); }
+async function closeTable() { if (cur.p2p) return leave(); try { await gref(cur.code).delete(); } catch (e) {} leave(); }
 
 function startLocal(nBots, turbia) {
   const players = [{ id: 'me', name: myName || 'You' }].concat(BOTN.slice(0, nBots).map((n, k) => ({ id: 'bot' + k, name: n, bot: true })));
@@ -239,6 +324,11 @@ async function act(a, as) {
   try { ns = WE.apply(st, i, a); } catch (e) { if (!quiet) toast(e.message); throw e; }
   ui = Object.assign(fresh(), { log: ui.log });
   if (cur.local) { cur.doc.state = ns; lastChange = Date.now(); render(); afterRender(); return; }
+  if (cur.p2p) {
+    if (cur.p2p.host) { p2pSet(Object.assign({}, cur.doc, { state: ns, status: ns.status === 'over' ? 'over' : 'playing' })); return; }
+    if (!cur.p2p.conn || !cur.p2p.conn.open) { toast('Not connected to the host. Tap Reconnect.'); render(); return; }
+    cur.p2p.conn.send({ t: 'act', a }); render(); return;
+  }
   const prev = cur.doc; cur.doc = Object.assign({}, prev, { state: ns, status: ns.status === 'over' ? 'over' : 'playing' }); render();
   const ref = gref(cur.code);
   try {
@@ -285,6 +375,9 @@ function homeHTML() {
   let h = `<div class="hero">${HERO}<h1 class="title">Wiz<b>cards</b></h1><p class="sub">Legendary wizards, hidden roles, one cantina outside time. Test build v1.</p></div>`;
   h += `<div class="panel"><h3>Your nickname</h3><input id="nm" maxlength="14" placeholder="e.g. Martín" value="${esc(myName)}"></div>`;
   if (!dbReady) h += `<div class="panel mut">Connecting…</div>`;
+  else if (!db && P2P) h += `<div class="panel"><h3>Play online, no login</h3><button class="btn pri big" data-a="create">Open a new table</button>
+      <div class="row" style="margin-top:10px"><input id="jc" maxlength="4" placeholder="CODE" style="text-transform:uppercase;letter-spacing:3px" aria-label="Table code"><button class="btn sec" data-a="joincode" style="flex:0 0 96px">Join</button></div>
+      <p class="hint">Phones connect directly to the host. The host must keep this page open for the whole game.</p></div>`;
   else if (!db) h += `<div class="panel"><h3>Online tables</h3><p class="mut sm" style="margin:0">Online play needs the game opened on claude.ai while signed in. You can still play solo against bots below.</p></div>`;
   else {
     const mine = games.filter(g => g.ids && g.ids.includes(myId) && g.status !== 'lobby');
@@ -352,7 +445,7 @@ function gameHTML() {
   if (me < 0) return notHere();
   const P = st.players[me], myTurn = act === me, n = st.players.length;
   const bossIdx = P.role === 'compadre' ? st.players.findIndex(p => p.role === 'mero') : -1;
-  let h = `<div class="top"><button class="ib" data-a="home" aria-label="Back">←</button><div class="grow">${cur.local ? 'SOLO' : 'TABLE ' + esc(cur.code)} · ROUND ${st.round} · DECK ${st.deck.length}</div><button class="ib" data-a="rules" aria-label="Rules">?</button></div>`;
+  let h = (cur.p2p && cur.p2p.lost ? `<div class="status mine">Connection to the host lost. <button class="btn sec" data-a="reconnect">Reconnect</button></div>` : '') + `<div class="top"><button class="ib" data-a="home" aria-label="Back">←</button><div class="grow">${cur.local ? 'SOLO' : 'TABLE ' + esc(cur.code)} · ROUND ${st.round} · DECK ${st.deck.length}</div><button class="ib" data-a="rules" aria-label="Rules">?</button></div>`;
   const order = []; for (let k = 1; k < n; k++) order.push((me + k) % n);
   const tg = targetList(st, me);
   h += '<div class="opps">' + order.map(j => {
@@ -479,7 +572,7 @@ function overHTML(st, me) {
      <div class="sm mut">How fun was it?</div><div class="stars" style="margin:6px 0 10px">${[1, 2, 3, 4, 5].map(k => `<button data-a="fun" data-k="${k}" class="${sv.fun === k ? 'on' : ''}">${k}</button>`).join('')}</div>
      <div class="sm mut">Anything feel unfair?</div><input id="sv_unfair" value="${esc(sv.unfair || '')}" style="margin:6px 0 10px">
      <div class="sm mut">Anything else? (optional)</div><textarea id="sv_note">${esc(sv.note || '')}</textarea>
-     <div style="height:8px"></div><button class="btn sec big" data-a="sendsurvey" ${db ? '' : 'disabled'}>${db ? 'Send' : 'Survey needs the online version'}</button>`}</div>
+     <div style="height:8px"></div><button class="btn sec big" data-a="sendsurvey" ${db ? '' : 'disabled'}>${db ? 'Send' : 'Saving answers only works in the claude.ai version'}</button>`}</div>
    ${isHost() ? `<button class="btn pri big" data-a="again">Play again, same table</button><div style="height:8px"></div>` : '<p class="mut sm">The host can start a rematch.</p>'}
    ${!cur.local && cur.doc.host === myId ? `<button class="btn ghost big" data-a="closetable">Close table</button>` : `<button class="btn ghost big" data-a="home">Back to the start</button>`}</div></div>`;
 }
@@ -591,6 +684,7 @@ document.addEventListener('click', e => {
     force: () => run(act({ a: 'force' })),
     fun: () => { ui.survey = Object.assign(ui.survey || {}, { fun: +el.dataset.k }); render(); },
     sendsurvey: sendSurvey,
+    reconnect: () => p2pJoin(cur.code),
   }[a];
   if (go) go();
 });
